@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-/// Food selection and search UI state. Does not own catalog data or Firebase calls.
 class CatalogProvider extends ChangeNotifier {
   String _selectedCategory = '0';
   String _query = '';
@@ -23,8 +22,11 @@ class CatalogProvider extends ChangeNotifier {
       _results = [];
     } else {
       final term = query.toLowerCase();
-      _results = foods.where((food) =>
-          (food.name ?? '').toString().toLowerCase().contains(term)).toList();
+      _results = foods
+          .where(
+            (food) => (food.name ?? '').toString().toLowerCase().contains(term),
+          )
+          .toList();
     }
     notifyListeners();
   }

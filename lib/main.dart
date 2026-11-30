@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
@@ -17,8 +16,7 @@ Future<void> main() async {
 
   await Supabase.initialize(
     url: 'https://lskgqgjgyoceehbcacpm.supabase.co',
-    publishableKey:
-    'sb_publishable_VF8Y0nN_wNjUivvemuchKQ_n-XDJ_1j',
+    publishableKey: 'sb_publishable_VF8Y0nN_wNjUivvemuchKQ_n-XDJ_1j',
   );
 
   runApp(const MyApp());

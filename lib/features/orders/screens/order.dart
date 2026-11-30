@@ -16,9 +16,7 @@ class Order extends StatefulWidget {
 }
 
 class _OrderState extends State<Order> {
-
   final OrderActionProvider _orderActionProvider = OrderActionProvider();
-  bool get isCancel => _orderActionProvider.isCancelling;
 
   @override
   void initState() {
@@ -26,28 +24,30 @@ class _OrderState extends State<Order> {
     _orderActionProvider.loadOrders();
   }
 
-  Future<void>   cancelOrder(DocumentSnapshot ds) async{
-    if(isCancel || ds['Status']=="Cancelled") return;
-    bool? confirm=await showDialog<bool>(
+  Future<void> cancelOrder(DocumentSnapshot ds) async {
+    if (_orderActionProvider.isCancelling || ds['Status'] == "Cancelled") return;
+    bool? confirm = await showDialog<bool>(
       context: context,
-      builder: (context)=>AlertDialog(
+      builder: (context) => AlertDialog(
         title: Text("Cancel Order"),
-        content: Text("Are you sure you want to cancel this order\n\nRs ${ds['Total']} will be refunded to your wallet"),
-
-      actions:[
-        TextButton(onPressed:()=> Navigator.pop(context,false),
-        child:Text("No"),
+        content: Text(
+          "Are you sure you want to cancel this order\n\nRs ${ds['Total']} will be refunded to your wallet",
         ),
 
-        TextButton(onPressed:()=> Navigator.pop(context,true),
-          child:Text("Yes"),
-        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text("No"),
+          ),
 
-      ]
-      
-    ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text("Yes"),
+          ),
+        ],
+      ),
     );
-    if(confirm!=true) return;
+    if (confirm != true) return;
     _orderActionProvider.setCancelling(true);
 
     try {
@@ -55,23 +55,17 @@ class _OrderState extends State<Order> {
       String orderId = ds["OrderId"];
       int refundAmount = int.parse(ds["Total"].toString());
 
-      QuerySnapshot userData =
-      await DataBaseMethods().getUserWalletbyemail(ds["Email"]);
-
-      int currentWallet =
-      int.parse(userData.docs.first["Wallet"].toString());
-      int newWallet = currentWallet + refundAmount;
-
-
-      await DataBaseMethods().updateUserWallet(
-        newWallet.toString(),
-        userId,
+      QuerySnapshot userData = await DataBaseMethods().getUserWalletbyemail(
+        ds["Email"],
       );
 
+      int currentWallet = int.parse(userData.docs.first["Wallet"].toString());
+      int newWallet = currentWallet + refundAmount;
+
+      await DataBaseMethods().updateUserWallet(newWallet.toString(), userId);
 
       await DataBaseMethods().cancelUserOrder(userId, orderId);
       await DataBaseMethods().cancelAdminOrder(orderId);
-
 
       await DataBaseMethods.addUserTransaction({
         "Amount": refundAmount.toString(),
@@ -100,120 +94,162 @@ class _OrderState extends State<Order> {
     } finally {
       if (mounted) {
         _orderActionProvider.setCancelling(false);
-      }}}
-  Widget allOrders() {
+      }
+    }
+  }
+
+  Widget allOrders(OrderActionProvider provider) {
     return StreamBuilder(
-        stream: _orderActionProvider.ordersStream, builder: (context, AsyncSnapshot snapshot) {
-      return snapshot.hasData ? ListView.builder(
-        padding: EdgeInsets.zero,
-        itemCount: snapshot.data.docs.length,
+      stream: provider.ordersStream,
+      builder: (context, AsyncSnapshot snapshot) {
+        return snapshot.hasData
+            ? ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: snapshot.data.docs.length,
 
-          itemBuilder: (context, index) {
+                itemBuilder: (context, index) {
+                  DocumentSnapshot ds = snapshot.data.docs[index];
 
-          DocumentSnapshot ds=snapshot.data.docs[index];
-
-
-          return    Container(
-            margin: EdgeInsets.only(left:20.0,right: 20.0,bottom: 20.0 ),
-
-            child: Material(
-              elevation:3.0 ,
-              borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(10),
-                  topRight: Radius.circular(10)),
-              child: Container(
-                margin: EdgeInsets.only(left:20.0,right: 20.0 ),
-                width: MediaQuery.of(context).size.width,
-               // padding: EdgeInsets.zero,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(10),
-                      topRight: Radius.circular(10)),
-                ),
-
-                child:Column(
-                  children:[
-                    SizedBox(height:5.0),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.location_on_outlined,
-                          color: HotFlavourColors.primary,),
-                        SizedBox(width:10.0),
-                        Text(ds['Address'],style: AppWidget.SimpleTextField(),),
-
-                      ],
+                  return Container(
+                    margin: EdgeInsets.only(
+                      left: 20.0,
+                      right: 20.0,
+                      bottom: 20.0,
                     ),
-                    Divider(),
-                    Row(
-                      //  crossAxisAlignment: CrossAxisAlignment.start,
-                      children:[
-                        Image.asset(ds['FoodImage'],
-                            height:120,
-                            width:120,
-                            fit:BoxFit.cover),
-                        SizedBox(width:20.0),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
 
+                    child: Material(
+                      elevation: 3.0,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(10),
+                        topRight: Radius.circular(10),
+                      ),
+                      child: Container(
+                        margin: EdgeInsets.only(left: 20.0, right: 20.0),
+                        width: MediaQuery.of(context).size.width,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(10),
+                            topRight: Radius.circular(10),
+                          ),
+                        ),
+
+                        child: Column(
                           children: [
-                            Text(ds['FoodName'], style:AppWidget.boldTextFieldStyle()),
-
-                            SizedBox(
-                              height: 10.0,
-                            ),
+                            SizedBox(height: 5.0),
                             Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.format_list_numbered, color:HotFlavourColors.primary),
-                                SizedBox(width:10.0),
-                                Text(ds['Quantity'], style:AppWidget.boldTextFieldStyle()),
-                                SizedBox(width: 10.0,),
-
-                                Icon(Icons.monetization_on, color:HotFlavourColors.primary),
-                                SizedBox(width:10.0),
-                                Text(ds["Total"], style:AppWidget.boldTextFieldStyle())
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  color: HotFlavourColors.primary,
+                                ),
+                                SizedBox(width: 10.0),
+                                Flexible(child: Text(
+                                  ds['Address'],
+                                  style: AppWidget.SimpleTextField(),
+                                )),
                               ],
                             ),
+                            Divider(),
+                            Row(
+                              children: [
+                                Image.asset(
+                                  ds['FoodImage'],
+                                  height: (MediaQuery.sizeOf(context).width * 0.23).clamp(64.0, 120.0).toDouble(),
+                                  width: (MediaQuery.sizeOf(context).width * 0.23).clamp(64.0, 120.0).toDouble(),
+                                  fit: BoxFit.cover,
+                                ),
+                                SizedBox(width: 12.0),
+                                Expanded(child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
 
-                            SizedBox(height: 5.0,),
+                                  children: [
+                                    Text(
+                                      ds['FoodName'],
+                                      style: AppWidget.boldTextFieldStyle(),
+                                    ),
 
-                            Text(ds['Status']+"!",style:TextStyle( color:HotFlavourColors.primary,fontSize: 20.0, fontWeight: FontWeight.bold)),
+                                    SizedBox(height: 10.0),
+                                    Wrap(
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.format_list_numbered,
+                                          color: HotFlavourColors.primary,
+                                        ),
+                                        SizedBox(width: 10.0),
+                                        Text(
+                                          ds['Quantity'],
+                                          style: AppWidget.boldTextFieldStyle(),
+                                        ),
+                                        SizedBox(width: 10.0),
 
+                                        Icon(
+                                          Icons.monetization_on,
+                                          color: HotFlavourColors.primary,
+                                        ),
+                                        SizedBox(width: 10.0),
+                                        Text(
+                                          ds["Total"],
+                                          style: AppWidget.boldTextFieldStyle(),
+                                        ),
+                                      ],
+                                    ),
 
-                                if(ds["Status"]=="Pending")
-                  GestureDetector(
-                  onTap: isCancel ?null :()=>cancelOrder(ds),
-              child: Container(
-                width: MediaQuery.of(context).size.width * 0.24,
-                height: MediaQuery.of(context).size.width * 0.11,
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(10),
+                                    SizedBox(height: 5.0),
 
-                ),
-                child:Center( child:Text(isCancel ? "Cancelling...": "Cancel", style: AppWidget.WhiteTextFieldStyle(),)),
-              ),
+                                    Text(
+                                      ds['Status'] + "!",
+                                      style: TextStyle(
+                                        color: HotFlavourColors.primary,
+                                        fontSize: 20.0,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
 
-            ),
-
-
-
-
-
+                                    if (ds["Status"] == "Pending")
+                                      GestureDetector(
+                                        onTap: provider.isCancelling
+                                            ? null
+                                            : () => cancelOrder(ds),
+                                        child: Container(
+                                          constraints: const BoxConstraints(maxWidth: 125),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          height: 44,
+                                          decoration: BoxDecoration(
+                                            color: Colors.black,
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              provider.isCancelling
+                                                  ? "Cancelling..."
+                                                  : "Cancel",
+                                              style:
+                                                  AppWidget.WhiteTextFieldStyle(),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                )),
+                              ],
+                            ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          );
-
-          }) : Container();
-    });
+                  );
+                },
+              )
+            : Container();
+      },
+    );
   }
+
   @override
   void dispose() {
     _orderActionProvider.dispose();
@@ -227,55 +263,54 @@ class _OrderState extends State<Order> {
       child: Consumer<OrderActionProvider>(
         builder: (context, orderState, child) {
           return Scaffold(
-      body:SafeArea(
-        child:Container(
-        margin: EdgeInsets.only(top:40.0),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text("Orders",style: AppWidget.HeadlineTextField(),),
-              ],),
-            SizedBox(height: 10,),
-            Expanded(
-              child: Container(
-                width: MediaQuery.of(context).size.width,
-                decoration: BoxDecoration(color:HotFlavourColors.cream,
-                borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(30),
-                    topRight: Radius.circular(30)),
-
-                ),
-
-                child:Column(
+            body: SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Container(
+                margin: const EdgeInsets.only(top: 24),
+                child: Column(
                   children: [
-                    SizedBox(height: 20,),
-                    Container(
-                        height: MediaQuery.of(context).size.height/1.5,
-                        child: orderState.isLoading
-                            ? const Center(child: CircularProgressIndicator())
-                            : orderState.error != null
-                                ? Center(child: Text(orderState.error!))
-                                : allOrders()),
-
-
-
-
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text("Orders", style: AppWidget.HeadlineTextField()),
                       ],
                     ),
+                    SizedBox(height: 10),
+                    Expanded(
+                      child: Container(
+                        width: MediaQuery.of(context).size.width,
+                        decoration: BoxDecoration(
+                          color: HotFlavourColors.cream,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(30),
+                            topRight: Radius.circular(30),
+                          ),
+                        ),
 
+                        child: Column(
+                          children: [
+                            SizedBox(height: 20),
+                            Expanded(
+                              child: orderState.isLoading
+                                  ? const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  : orderState.error != null
+                                  ? Center(child: Text(orderState.error!))
+                                  : allOrders(orderState),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-
-          ],
-        )
-      )
-
-
-    ),
-
-    );
+              ))),
+            ),
+          );
         },
       ),
     );

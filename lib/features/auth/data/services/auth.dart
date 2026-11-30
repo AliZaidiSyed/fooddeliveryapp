@@ -1,9 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-
-class AuthMethod{
-  final FirebaseAuth auth=FirebaseAuth.instance;
+class AuthMethod {
+  final FirebaseAuth auth = FirebaseAuth.instance;
   getCurrentUser() async {
     return await auth.currentUser;
   }
@@ -13,14 +12,7 @@ class AuthMethod{
   }
 
   Future deleteUser() async {
-    User ? user= await FirebaseAuth.instance.currentUser;
+    User? user = await FirebaseAuth.instance.currentUser;
     user?.delete();
   }
-
-
-
-
-
-    }
-
-
+}

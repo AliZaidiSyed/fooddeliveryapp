@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fooddeliveryapp/core/services/database.dart';
 
 class AdminOrdersProvider extends ChangeNotifier {
+  bool _disposed = false;
   Stream<QuerySnapshot>? orders;
   bool isLoading = true;
   String? error;
@@ -10,14 +11,20 @@ class AdminOrdersProvider extends ChangeNotifier {
   Future<void> loadOrders() async {
     isLoading = true;
     error = null;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     try {
       orders = await DataBaseMethods().getAdminOrders();
     } catch (e) {
       error = e.toString();
     } finally {
       isLoading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

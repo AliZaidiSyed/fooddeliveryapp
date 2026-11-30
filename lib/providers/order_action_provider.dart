@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:fooddeliveryapp/core/services/database.dart';
 import 'package:fooddeliveryapp/core/services/shared_pref.dart';
 
-/// Order screen state. Firestore cancellation/refund operations stay in the screen.
 class OrderActionProvider extends ChangeNotifier {
   Stream<QuerySnapshot>? ordersStream;
   String? userId;

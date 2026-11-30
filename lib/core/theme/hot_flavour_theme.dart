@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Hot Flavour's reusable brand colors. Keep functional status colors distinct.
 abstract final class HotFlavourColors {
   static const Color primary = Color(0xFFD71920); // flame red
   static const Color deepRed = Color(0xFFA90D19);
@@ -37,24 +36,46 @@ abstract final class HotFlavourTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: HotFlavourColors.cream,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: HotFlavourColors.primary, width: 1.6)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: HotFlavourColors.primary,
+            width: 1.6,
+          ),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: HotFlavourColors.primary,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: HotFlavourColors.primary,
         foregroundColor: Colors.white,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: HotFlavourColors.primary),
-      textSelectionTheme: const TextSelectionThemeData(cursorColor: HotFlavourColors.primary, selectionHandleColor: HotFlavourColors.primary),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: HotFlavourColors.primary,
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: HotFlavourColors.primary,
+        selectionHandleColor: HotFlavourColors.primary,
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: HotFlavourColors.ink,
         contentTextStyle: const TextStyle(color: Colors.white),

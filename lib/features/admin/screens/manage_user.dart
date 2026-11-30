@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -16,27 +15,8 @@ class ManageUser extends StatefulWidget {
 }
 
 class _ManageUserState extends State<ManageUser> {
-  final ManageUsersProvider _screenProvider =
-  ManageUsersProvider();
-
-  @override
-  void initState() {
-    super.initState();
-    _screenProvider.loadUsers();
-  }
-
-  @override
-  void dispose() {
-    _screenProvider.dispose();
-    super.dispose();
-  }
-
   Widget _defaultPersonIcon() {
-    return const Icon(
-      Icons.person,
-      color: HotFlavourColors.primary,
-      size: 44,
-    );
+    return const Icon(Icons.person, color: HotFlavourColors.primary, size: 44);
   }
 
   Widget _userAvatar(String? imageUrl) {
@@ -46,27 +26,20 @@ class _ManageUserState extends State<ManageUser> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: HotFlavourColors.softRed,
-        border: Border.all(
-          color: HotFlavourColors.primary,
-          width: 1.5,
-        ),
+        border: Border.all(color: HotFlavourColors.primary, width: 1.5),
       ),
       child: ClipOval(
         child: imageUrl == null || imageUrl.isEmpty
             ? _defaultPersonIcon()
             : Image.network(
-          imageUrl,
-          width: 70,
-          height: 70,
-          fit: BoxFit.cover,
-          errorBuilder: (
-              context,
-              error,
-              stackTrace,
-              ) {
-            return _defaultPersonIcon();
-          },
-        ),
+                imageUrl,
+                width: 70,
+                height: 70,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return _defaultPersonIcon();
+                },
+              ),
       ),
     );
   }
@@ -78,18 +51,14 @@ class _ManageUserState extends State<ManageUser> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('User removed successfully'),
-        ),
+        const SnackBar(content: Text('User removed successfully')),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Remove failed: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Remove failed: $e')));
     }
   }
 
@@ -99,17 +68,12 @@ class _ManageUserState extends State<ManageUser> {
     final name = (data['Name'] ?? 'No Name').toString();
     final email = (data['Email'] ?? 'No Email').toString();
 
-    final String? imageUrl =
-    data['ProfileImageUrl'] is String
+    final String? imageUrl = data['ProfileImageUrl'] is String
         ? data['ProfileImageUrl'] as String
         : null;
 
     return Container(
-      margin: const EdgeInsets.only(
-        left: 20,
-        right: 20,
-        bottom: 20,
-      ),
+      margin: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
       child: Material(
         elevation: 3,
         color: Colors.white,
@@ -122,8 +86,7 @@ class _ManageUserState extends State<ManageUser> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
@@ -136,8 +99,7 @@ class _ManageUserState extends State<ManageUser> {
                         Expanded(
                           child: Text(
                             name,
-                            style:
-                            AppWidget.boldTextFieldStyle(),
+                            style: AppWidget.boldTextFieldStyle(),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -173,17 +135,15 @@ class _ManageUserState extends State<ManageUser> {
                       onTap: () => _removeUser(document.id),
                       child: Container(
                         height: 32,
-                        width: 100,
+                        constraints: const BoxConstraints(maxWidth: 100),
                         decoration: BoxDecoration(
                           color: Colors.black,
-                          borderRadius:
-                          BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           'Remove',
-                          style:
-                          AppWidget.WhiteTextFieldStyle(),
+                          style: AppWidget.WhiteTextFieldStyle(),
                         ),
                       ),
                     ),
@@ -199,40 +159,28 @@ class _ManageUserState extends State<ManageUser> {
 
   Widget _allUsers(ManageUsersProvider provider) {
     if (provider.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (provider.error != null) {
-      return Center(
-        child: Text(provider.error!),
-      );
+      return Center(child: Text(provider.error!));
     }
 
     return StreamBuilder<QuerySnapshot>(
       stream: provider.users,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Unable to load users: ${snapshot.error}',
-            ),
-          );
+          return Center(child: Text('Unable to load users: ${snapshot.error}'));
         }
 
         if (!snapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         final documents = snapshot.data!.docs;
 
         if (documents.isEmpty) {
-          return const Center(
-            child: Text('No users available'),
-          );
+          return const Center(child: Text('No users available'));
         }
 
         return ListView.builder(
@@ -248,13 +196,17 @@ class _ManageUserState extends State<ManageUser> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<ManageUsersProvider>.value(
-      value: _screenProvider,
+    return ChangeNotifierProvider<ManageUsersProvider>(
+      create: (_) => ManageUsersProvider()..loadUsers(),
       child: Consumer<ManageUsersProvider>(
         builder: (context, provider, child) {
           return Scaffold(
             body: SafeArea(
-              child: Column(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(
@@ -287,8 +239,7 @@ class _ManageUserState extends State<ManageUser> {
                         Expanded(
                           child: Text(
                             'Current Users',
-                            style:
-                            AppWidget.HeadlineTextField(),
+                            style: AppWidget.HeadlineTextField(),
                           ),
                         ),
                       ],
@@ -311,7 +262,7 @@ class _ManageUserState extends State<ManageUser> {
                     ),
                   ),
                 ],
-              ),
+              ))),
             ),
           );
         },

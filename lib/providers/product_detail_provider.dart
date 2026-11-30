@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:fooddeliveryapp/core/services/database.dart';
 import 'package:fooddeliveryapp/core/services/shared_pref.dart';
 
-/// Quantity, price and checkout information for a single food detail screen.
 class ProductDetailProvider extends ChangeNotifier {
   final int unitPrice;
   ProductDetailProvider(this.unitPrice);
@@ -16,7 +15,11 @@ class ProductDetailProvider extends ChangeNotifier {
   String? error;
   bool _disposed = false;
 
-  void increment() { _quantity++; notifyListeners(); }
+  void increment() {
+    _quantity++;
+    notifyListeners();
+  }
+
   void decrement() {
     if (_quantity <= 1) return;
     _quantity--;
@@ -33,8 +36,9 @@ class ProductDetailProvider extends ChangeNotifier {
       final loadedEmail = await SharedpreferenceHelper.getUserEmail();
       final loadedAddress = await SharedpreferenceHelper.getUserAddress();
       if (loadedEmail == null) throw StateError('User email unavailable');
-      final QuerySnapshot result =
-          await DataBaseMethods().getUserWalletbyemail(loadedEmail);
+      final QuerySnapshot result = await DataBaseMethods().getUserWalletbyemail(
+        loadedEmail,
+      );
       if (result.docs.isEmpty) throw StateError('Wallet not found');
       if (_disposed) return;
       name = loadedName;

@@ -3,6 +3,4 @@ class ChineseModel {
   String? image;
   String? price;
   String? description;
-
-
 }

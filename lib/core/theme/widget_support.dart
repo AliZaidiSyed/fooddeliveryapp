@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 class AppWidget {
   static TextStyle HeadlineTextField() {
     return TextStyle(
@@ -8,22 +9,15 @@ class AppWidget {
     );
   }
 
-
   static TextStyle SimpleTextField() {
-    return TextStyle(
-      color: Colors.black,
-      fontSize: 15.0,
-
-    );
+    return TextStyle(color: Colors.black, fontSize: 15.0);
   }
-
 
   static TextStyle WhiteTextFieldStyle() {
     return TextStyle(
       color: Colors.white,
       fontSize: 15.0,
       fontWeight: FontWeight.bold,
-
     );
   }
 
@@ -32,8 +26,6 @@ class AppWidget {
       color: Colors.black,
       fontSize: 16.0,
       fontWeight: FontWeight.bold,
-
-
     );
   }
 
@@ -42,29 +34,22 @@ class AppWidget {
       color: Color.fromARGB(174, 0, 0, 0),
       fontSize: 16.0,
       fontWeight: FontWeight.bold,
-
-
     );
   }
-
 
   static TextStyle BoldWhiteTextFieldStyle() {
     return TextStyle(
       color: Colors.white,
       fontSize: 28.0,
       fontWeight: FontWeight.bold,
-
     );
   }
-
 
   static TextStyle SignUpTextFieldStyle() {
     return TextStyle(
       color: Color.fromARGB(174, 0, 0, 0),
       fontSize: 20.0,
       fontWeight: FontWeight.bold,
-
-
     );
   }
 }

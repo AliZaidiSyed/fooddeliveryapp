@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -17,7 +16,6 @@ class ProfileImageService {
 
   static const bucket = 'profile-images';
 
-  // Get image URL from Firestore
   Future<String?> getProfileImage() async {
     final userId = await SharedpreferenceHelper.getUserId();
 
@@ -25,15 +23,11 @@ class ProfileImageService {
       return null;
     }
 
-    final doc = await _firestore
-        .collection('users')
-        .doc(userId)
-        .get();
+    final doc = await _firestore.collection('users').doc(userId).get();
 
     return doc.data()?['ProfileImageUrl'] as String?;
   }
 
-  // Pick image, upload to Supabase and save URL
   Future<String?> uploadProfileImage() async {
     final user = _auth.currentUser;
     final userId = await SharedpreferenceHelper.getUserId();
@@ -50,9 +44,7 @@ class ProfileImageService {
 
     if (image == null) return null;
 
-    final decoded = img.decodeImage(
-      await image.readAsBytes(),
-    );
+    final decoded = img.decodeImage(await image.readAsBytes());
 
     if (decoded == null) {
       throw Exception('Invalid image');
@@ -66,20 +58,17 @@ class ProfileImageService {
       throw Exception('Image is too large');
     }
 
-    // Unique file name for each upload
-    final path =
-        '${user.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final path = '${user.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg';
 
-    await _supabase.storage.from(bucket).uploadBinary(
-      path,
-      bytes,
-      fileOptions: const FileOptions(
-        contentType: 'image/jpeg',
-      ),
-    );
+    await _supabase.storage
+        .from(bucket)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(contentType: 'image/jpeg'),
+        );
 
-    final imageUrl =
-    _supabase.storage.from(bucket).getPublicUrl(path);
+    final imageUrl = _supabase.storage.from(bucket).getPublicUrl(path);
 
     await _firestore.collection('users').doc(userId).update({
       'ProfileImageUrl': imageUrl,

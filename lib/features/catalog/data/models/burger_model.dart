@@ -3,6 +3,4 @@ class BurgerModel {
   String? image;
   String? price;
   String? description;
-
-
 }
