@@ -7,7 +7,6 @@
 # Food Delivery App
 
 ### A Food Delivery Application Built with Flutter
-
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-blue?logo=flutter)
 ![Dart](https://img.shields.io/badge/Dart-3.x-blue?logo=dart)
 ![State Management](https://img.shields.io/badge/State_Management-Provider-purple)
@@ -15,6 +14,7 @@
 ![Firebase](https://img.shields.io/badge/Firebase-orange?logo=firebase)
 ![Supabase](https://img.shields.io/badge/Supabase-green?logo=supabase)
 ![Stripe](https://img.shields.io/badge/Payments-Stripe-blue?logo=stripe)
+![REST API](https://img.shields.io/badge/REST_API-HTTP-009688)
 
 </div>
 
