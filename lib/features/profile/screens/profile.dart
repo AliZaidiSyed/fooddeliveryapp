@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:fooddeliveryapp/core/theme/hot_flavour_theme.dart';
 import 'package:fooddeliveryapp/core/theme/widget_support.dart';
 import 'package:fooddeliveryapp/features/auth/data/services/auth.dart';
-import 'package:fooddeliveryapp/features/auth/screens/onboarding.dart';
+import 'package:fooddeliveryapp/features/auth/screens/authwrapper.dart';
 import 'package:fooddeliveryapp/providers/profile_provider.dart';
 
 class Profile extends StatefulWidget {
@@ -201,10 +201,7 @@ class _ProfileState extends State<Profile> {
 
     if (!mounted) return;
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => Onboarding()),
-    );
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const Authwrapper()), (route) => false);
   }
 
   Future<void> _deleteAccount() async {
@@ -213,10 +210,7 @@ class _ProfileState extends State<Profile> {
 
       if (!mounted) return;
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => Onboarding()),
-      );
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const Authwrapper()), (route) => false);
     } catch (e) {
       if (!mounted) return;
 

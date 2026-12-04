@@ -178,10 +178,12 @@ class _AllorderState extends State<Allorder> {
                                       SizedBox(height: 5.0),
                                       GestureDetector(
                                         onTap: () async {
-                                          await DataBaseMethods()
-                                              .updateAdminOrder(ds.id);
-                                          await DataBaseMethods()
-                                              .updateUserOrder(ds['Id'], ds.id);
+                                          try {
+                                            await DataBaseMethods().deliverOrder(ds['Id'].toString(), ds.id);
+                                          } catch (e) {
+                                            if (!context.mounted) return;
+                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                                          }
                                         },
                                         child: Container(
                                           constraints: const BoxConstraints(maxWidth: 125),

@@ -70,6 +70,10 @@ class ProfileImageService {
 
     final imageUrl = _supabase.storage.from(bucket).getPublicUrl(path);
 
+    if (_auth.currentUser?.uid != user.uid || await SharedpreferenceHelper.getUserId() != userId) {
+      throw StateError('Session changed');
+    }
+
     await _firestore.collection('users').doc(userId).update({
       'ProfileImageUrl': imageUrl,
     });

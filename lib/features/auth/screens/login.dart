@@ -1,14 +1,14 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:fooddeliveryapp/core/theme/hot_flavour_theme.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fooddeliveryapp/providers/auth_form_provider.dart';
 import 'package:fooddeliveryapp/features/admin/screens/admin_login.dart';
-import 'package:fooddeliveryapp/features/navigation/screens/bottomnav.dart';
+import 'package:fooddeliveryapp/features/auth/screens/authwrapper.dart';
 import 'package:fooddeliveryapp/features/auth/screens/forget_password.dart';
 import 'package:fooddeliveryapp/features/auth/screens/signup.dart';
-import 'package:fooddeliveryapp/core/services/shared_pref.dart';
+import 'package:fooddeliveryapp/features/auth/data/services/auth.dart';
 import 'package:fooddeliveryapp/core/theme/widget_support.dart';
 
 class Login extends StatefulWidget {
@@ -31,88 +31,34 @@ class _LoginState extends State<Login> {
     super.dispose();
   }
 
-  userLogin() async {
+  bool _isSigningIn = false;
+
+  Future<void> userLogin() async {
+    if (_isSigningIn) return;
+    _isSigningIn = true;
+    AuthMethod.interactiveAuth = true;
+    User? signedInUser;
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailController.text.trim(),
-        password: password,
+        password: passwordController.text,
       );
-
-      var user = await FirebaseFirestore.instance
-          .collection("users")
-          .where("Email", isEqualTo: email)
-          .get();
-
-      await SharedpreferenceHelper.saveUserEmail(email);
-      await SharedpreferenceHelper.saveUserName(user.docs[0]["Name"]);
-      await SharedpreferenceHelper.saveUserId(user.docs[0]["Id"]);
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => BottomNav()),
-      );
-    } on FirebaseAuthException catch (e) {
-      if (e.code == "invalid-credential") {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(
-              "Invalid Email or Password",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        );
-      } else if (e.code == "user-not-found") {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(
-              "User not found",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        );
-      } else if (e.code == "wrong-password") {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(
-              "Wrong Password",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        );
-      } else if (e.code == "invalid-email") {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: HotFlavourColors.orange,
-            content: Text(
-              "Invalid Email Address",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        );
-      } else if (e.code == "network-request-failed") {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(
-              "Check your internet connection",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(
-              e.message ?? "Something went wrong",
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        );
+      signedInUser = credential.user!;
+      await AuthMethod().syncSession(signedInUser, enteredEmail: emailController.text);
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const Authwrapper(sessionReady: true)), (route) => false);
+    } catch (e) {
+      if (signedInUser != null && FirebaseAuth.instance.currentUser?.uid == signedInUser.uid) {
+        await AuthMethod().SignOut();
       }
+      if (!mounted) return;
+      final message = e is FirebaseAuthException && ['invalid-credential', 'wrong-password', 'user-not-found'].contains(e.code)
+          ? 'Invalid Email or Password'
+          : e is FirebaseException ? e.message ?? e.code : e.toString();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text(message)));
+    } finally {
+      _isSigningIn = false;
+      AuthMethod.interactiveAuth = false;
     }
   }
 

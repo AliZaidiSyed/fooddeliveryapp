@@ -12,6 +12,7 @@ Future<void> main() async {
 
   Stripe.publishableKey = publishedkey;
 
+
   await Firebase.initializeApp();
 
   await Supabase.initialize(

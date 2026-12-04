@@ -4,7 +4,6 @@ import "package:flutter/material.dart";
 import 'package:provider/provider.dart';
 import 'package:fooddeliveryapp/providers/order_action_provider.dart';
 import "package:fooddeliveryapp/core/services/database.dart";
-import "package:fooddeliveryapp/core/services/shared_pref.dart";
 import "package:fooddeliveryapp/core/theme/widget_support.dart";
 import "package:intl/intl.dart";
 
@@ -47,32 +46,15 @@ class _OrderState extends State<Order> {
         ],
       ),
     );
-    if (confirm != true) return;
+    if (confirm != true || !mounted || _orderActionProvider.isCancelling) return;
     _orderActionProvider.setCancelling(true);
 
     try {
-      String userId = ds["Id"];
-      String orderId = ds["OrderId"];
-      int refundAmount = int.parse(ds["Total"].toString());
-
-      QuerySnapshot userData = await DataBaseMethods().getUserWalletbyemail(
-        ds["Email"],
+      final userId = _orderActionProvider.userId;
+      if (userId == null) throw StateError('User ID unavailable');
+      final refundAmount = await DataBaseMethods().refundOrder(
+        userId, ds.id, DateFormat('dd-MMM-yyyy').format(DateTime.now()),
       );
-
-      int currentWallet = int.parse(userData.docs.first["Wallet"].toString());
-      int newWallet = currentWallet + refundAmount;
-
-      await DataBaseMethods().updateUserWallet(newWallet.toString(), userId);
-
-      await DataBaseMethods().cancelUserOrder(userId, orderId);
-      await DataBaseMethods().cancelAdminOrder(orderId);
-
-      await DataBaseMethods.addUserTransaction({
-        "Amount": refundAmount.toString(),
-        "Type": "Refund",
-        "Date": DateFormat("dd-MMM-yyyy").format(DateTime.now()),
-        "Timestamp": FieldValue.serverTimestamp(),
-      }, userId);
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -102,6 +84,7 @@ class _OrderState extends State<Order> {
     return StreamBuilder(
       stream: provider.ordersStream,
       builder: (context, AsyncSnapshot snapshot) {
+        if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
         return snapshot.hasData
             ? ListView.builder(
                 padding: EdgeInsets.zero,

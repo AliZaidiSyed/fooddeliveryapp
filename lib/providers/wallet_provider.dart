@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fooddeliveryapp/core/services/database.dart';
@@ -5,6 +6,7 @@ import 'package:fooddeliveryapp/core/services/shared_pref.dart';
 
 class WalletProvider extends ChangeNotifier {
   bool _disposed = false;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _subscription;
   String? email;
   String? userId;
   String? wallet;
@@ -26,12 +28,29 @@ class WalletProvider extends ChangeNotifier {
       final loadedTransactions = await DataBaseMethods.getUsersTransactions(
         loadedId,
       );
-      final result = await DataBaseMethods().getUserWalletbyemail(loadedEmail);
-      if (result.docs.isEmpty) throw StateError('Wallet account not found');
+      final doc = await DataBaseMethods().userDocument(loadedId).get();
+      if (!doc.exists) throw StateError('Wallet account not found');
+      if (_disposed) return;
       email = loadedEmail;
       userId = loadedId;
       transactions = loadedTransactions;
-      wallet = '${result.docs.first['Wallet']}';
+      wallet = doc.data()?['Wallet']?.toString() ?? '0';
+      await _subscription?.cancel();
+      if (_disposed) return;
+      _subscription = DataBaseMethods().watchUser(loadedId).listen((snapshot) {
+        if (_disposed) return;
+        if (!snapshot.exists) {
+          error = 'Wallet account not found';
+        } else {
+          wallet = snapshot.data()?['Wallet']?.toString() ?? '0';
+          error = null;
+        }
+        notifyListeners();
+      }, onError: (Object e) {
+        if (_disposed) return;
+        error = e.toString();
+        notifyListeners();
+      });
     } catch (e) {
       error = e.toString();
     } finally {
@@ -49,6 +68,7 @@ class WalletProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _subscription?.cancel();
     super.dispose();
   }
 }

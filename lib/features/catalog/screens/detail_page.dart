@@ -1,16 +1,11 @@
 import 'package:fooddeliveryapp/core/theme/hot_flavour_theme.dart';
-import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fooddeliveryapp/providers/product_detail_provider.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
-import 'package:fooddeliveryapp/core/config/constant.dart';
 import 'package:fooddeliveryapp/core/services/database.dart';
-import 'package:fooddeliveryapp/core/services/shared_pref.dart';
 import 'package:fooddeliveryapp/core/theme/widget_support.dart';
-import 'package:http/http.dart' as http;
 import 'package:random_string/random_string.dart';
 
 class DetailPage extends StatefulWidget {
@@ -33,7 +28,6 @@ class DetailPage extends StatefulWidget {
 class _DetailPageState extends State<DetailPage> {
   late final ProductDetailProvider _detailProvider;
   TextEditingController addresscontroller = TextEditingController();
-  Map<String, dynamic>? paymentIntent;
 
   @override
   void initState() {
@@ -163,6 +157,12 @@ class _DetailPageState extends State<DetailPage> {
                           ),
                         ],
                       ),
+                      if (detailState.address != null && detailState.address!.trim().isNotEmpty)
+                        TextButton.icon(
+                          onPressed: detailState.isOrdering ? null : openBox,
+                          icon: const Icon(Icons.location_on_outlined),
+                          label: Text(detailState.address!, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        ),
                       SizedBox(height: 40.0),
 
                       Row(
@@ -190,76 +190,40 @@ class _DetailPageState extends State<DetailPage> {
                           SizedBox(width: 12.0),
                           Expanded(flex: 2, child: GestureDetector(
                             onTap: () async {
-                              if (detailState.isLoading) return;
+                              if (detailState.isLoading || detailState.isOrdering) return;
                               if (detailState.error != null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(detailState.error!),
-                                  ),
-                                );
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(detailState.error!)));
                                 return;
                               }
-                              if (detailState.address == null ||
-                                  addresscontroller.text.isEmpty) {
+                              final address = detailState.address;
+                              if (address == null || address.trim().isEmpty) {
                                 openBox();
-                              } else if (detailState.wallet != null &&
-                                  int.parse(detailState.wallet!) >= detailState.totalPrice) {
-                                int updatedwallet =
-                                    int.parse(detailState.wallet!) - detailState.totalPrice;
-                                await DataBaseMethods().updateUserWallet(
-                                  updatedwallet.toString(),
-                                  detailState.id!,
-                                );
-                                detailState.updateWallet(updatedwallet);
-                                String orderId = randomAlphaNumeric(10);
-                                Map<String, dynamic> userOrderMap = {
-                                  "Name": detailState.name,
-                                  "Id": detailState.id,
-                                  "Quantity": detailState.quantity.toString(),
-                                  "Total": detailState.totalPrice.toString(),
-                                  "Email": detailState.email,
-                                  "FoodName": widget.name,
-                                  "FoodImage": widget.image,
-                                  "OrderId": orderId,
-                                  "Status": "Pending",
-                                  "Address": addresscontroller.text,
-                                  "Timestamp": FieldValue.serverTimestamp(),
+                                return;
+                              }
+                              detailState.setOrdering(true);
+                              try {
+                                final orderId = randomAlphaNumeric(10);
+                                final userOrderMap = <String, dynamic>{
+                                  'Name': detailState.name,
+                                  'Id': detailState.id,
+                                  'Quantity': detailState.quantity.toString(),
+                                  'Total': detailState.totalPrice.toString(),
+                                  'Email': detailState.email,
+                                  'FoodName': widget.name,
+                                  'FoodImage': widget.image,
+                                  'OrderId': orderId,
+                                  'Status': 'Pending',
+                                  'Address': address,
+                                  'Timestamp': FieldValue.serverTimestamp(),
                                 };
-                                await DataBaseMethods().addUserOrderDetails(
-                                  userOrderMap,
-                                  detailState.id!,
-                                  orderId,
-                                );
-                                await DataBaseMethods().addAdminOrderDetails(
-                                  userOrderMap,
-                                  orderId,
-                                );
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    backgroundColor: Colors.green,
-                                    content: Text(
-                                      "Order Placed Successfully",
-                                      style: TextStyle(
-                                        fontSize: 10.0,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    backgroundColor: Colors.red,
-                                    content: Text(
-                                      "Add Some Money to Your Wallet",
-                                      style: TextStyle(
-                                        fontSize: 10.0,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                );
+                                await DataBaseMethods().placeOrder(detailState.id!, orderId, userOrderMap);
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('Order Placed Successfully')));
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text(e.toString())));
+                              } finally {
+                                detailState.setOrdering(false);
                               }
                             },
                             child: Material(
@@ -296,6 +260,7 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Future openBox() {
+    addresscontroller.text = _detailProvider.address ?? '';
     return showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -385,11 +350,14 @@ class _DetailPageState extends State<DetailPage> {
                       );
                       return;
                     }
-                    _detailProvider.updateAddress(addresscontroller.text);
-                    await SharedpreferenceHelper.saveUserAddress(
-                      addresscontroller.text,
-                    );
-                    Navigator.pop(context);
+                    try {
+                      await _detailProvider.updateAddress(addresscontroller.text.trim());
+                      if (!context.mounted) return;
+                      Navigator.pop(context);
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                    }
                   },
                   child: Center(
                     child: Container(

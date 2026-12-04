@@ -8,11 +8,9 @@ import 'package:fooddeliveryapp/providers/wallet_provider.dart';
 import "package:flutter_stripe/flutter_stripe.dart";
 import "package:fooddeliveryapp/core/config/constant.dart";
 import "package:fooddeliveryapp/core/services/database.dart";
-import "package:fooddeliveryapp/core/services/shared_pref.dart";
 import "package:fooddeliveryapp/core/theme/widget_support.dart";
 import "package:http/http.dart" as http;
 import "package:intl/intl.dart";
-import "package:random_string/random_string.dart";
 
 class Wallet extends StatefulWidget {
   const Wallet({super.key});
@@ -36,58 +34,59 @@ class _WalletState extends State<Wallet> {
     return StreamBuilder(
       stream: provider.transactions,
       builder: (context, AsyncSnapshot snapshot) {
+        if (snapshot.hasError) return Center(child: Text(snapshot.error.toString()));
         return snapshot.hasData
             ? ListView.builder(
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: snapshot.data.docs.length,
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: snapshot.data.docs.length,
 
-                itemBuilder: (context, index) {
-                  DocumentSnapshot ds = snapshot.data.docs[index];
+          itemBuilder: (context, index) {
+            DocumentSnapshot ds = snapshot.data.docs[index];
 
-                  return Container(
-                    padding: EdgeInsets.all(10),
-                    margin: EdgeInsets.only(left: 20, right: 20.0, bottom: 20),
-                    width: MediaQuery.of(context).size.width,
-                    decoration: BoxDecoration(
-                      color: HotFlavourColors.cream,
-                      borderRadius: BorderRadius.circular(10),
+            return Container(
+              padding: EdgeInsets.all(10),
+              margin: EdgeInsets.only(left: 20, right: 20.0, bottom: 20),
+              width: MediaQuery.of(context).size.width,
+              decoration: BoxDecoration(
+                color: HotFlavourColors.cream,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ds['Date'],
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10.0,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            ds['Date'],
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10.0,
-                            ),
-                          ),
+                  ),
+                  SizedBox(width: 12.0),
+                  Flexible(child: Column(
+                    children: [
+                      Text(
+                        ds["Type"] == "Refund"
+                            ? "Refund Amount"
+                            : "Amount Added to Wallet",
+                      ),
+                      Text(
+                        "\$" + ds["Amount"],
+                        style: TextStyle(
+                          color: HotFlavourColors.primary,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
                         ),
-                        SizedBox(width: 12.0),
-                        Flexible(child: Column(
-                          children: [
-                            Text(
-                              ds["Type"] == "Refund"
-                                  ? "Refund Amount"
-                                  : "Amount Added to Wallet",
-                            ),
-                            Text(
-                              "\$" + ds["Amount"],
-                              style: TextStyle(
-                                color: HotFlavourColors.primary,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        )),
-                      ],
-                    ),
-                  );
-                },
-              )
+                      ),
+                    ],
+                  )),
+                ],
+              ),
+            );
+          },
+        )
             : Container();
       },
     );
@@ -95,6 +94,7 @@ class _WalletState extends State<Wallet> {
 
   @override
   void dispose() {
+    amountcontroller.dispose();
     _walletProvider.dispose();
     super.dispose();
   }
@@ -113,24 +113,24 @@ class _WalletState extends State<Wallet> {
                   : walletProvider.error != null
                   ? Center(child: Text(walletProvider.error!))
                   : Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 700),
                       child: SingleChildScrollView(child: Container(
-                      margin: const EdgeInsets.only(top: 24, bottom: 16),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                "Wallet",
-                                style: AppWidget.HeadlineTextField(),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 10),
-                          Container(
+                        margin: const EdgeInsets.only(top: 24, bottom: 16),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  "Wallet",
+                                  style: AppWidget.HeadlineTextField(),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 10),
+                            Container(
                               width: MediaQuery.of(context).size.width,
                               decoration: BoxDecoration(
                                 color: HotFlavourColors.cream,
@@ -174,17 +174,17 @@ class _WalletState extends State<Wallet> {
                                             const SizedBox(width: 16),
                                             Expanded(child: Column(
                                               crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
+                                              CrossAxisAlignment.start,
                                               children: [
                                                 Text(
                                                   "Your Wa!llet",
                                                   style:
-                                                      AppWidget.boldTextFieldStyle(),
+                                                  AppWidget.boldTextFieldStyle(),
                                                 ),
                                                 Text(
                                                   "\$" + walletProvider.wallet!,
                                                   style:
-                                                      AppWidget.boldTextFieldStyle(),
+                                                  AppWidget.boldTextFieldStyle(),
                                                 ),
                                               ],
                                             )),
@@ -198,7 +198,7 @@ class _WalletState extends State<Wallet> {
                                     padding: const EdgeInsets.symmetric(horizontal: 20),
                                     child: Row(
                                       mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                      MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(child: GestureDetector(
                                           onTap: () {
@@ -213,13 +213,13 @@ class _WalletState extends State<Wallet> {
                                                 width: 2.0,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                              BorderRadius.circular(10),
                                             ),
                                             child: Center(
                                               child: Text(
                                                 "\$100",
                                                 style:
-                                                    AppWidget.priceTextFieldStyle(),
+                                                AppWidget.priceTextFieldStyle(),
                                               ),
                                             ),
                                           ),
@@ -238,13 +238,13 @@ class _WalletState extends State<Wallet> {
                                                 width: 2.0,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                              BorderRadius.circular(10),
                                             ),
                                             child: Center(
                                               child: Text(
                                                 "\$50",
                                                 style:
-                                                    AppWidget.priceTextFieldStyle(),
+                                                AppWidget.priceTextFieldStyle(),
                                               ),
                                             ),
                                           ),
@@ -264,13 +264,13 @@ class _WalletState extends State<Wallet> {
                                                 width: 2.0,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                              BorderRadius.circular(10),
                                             ),
                                             child: Center(
                                               child: Text(
                                                 "\$200",
                                                 style:
-                                                    AppWidget.priceTextFieldStyle(),
+                                                AppWidget.priceTextFieldStyle(),
                                               ),
                                             ),
                                           ),
@@ -298,40 +298,40 @@ class _WalletState extends State<Wallet> {
                                         child: Text(
                                           "Add Money",
                                           style:
-                                              AppWidget.BoldWhiteTextFieldStyle(),
+                                          AppWidget.BoldWhiteTextFieldStyle(),
                                         ),
                                       ),
                                     ),
                                   ),
                                   SizedBox(height: 20),
                                   Container(
-                                      width: MediaQuery.of(context).size.width,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.only(
-                                          topLeft: Radius.circular(30),
-                                          topRight: Radius.circular(30),
-                                        ),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          SizedBox(height: 20),
-                                          Text(
-                                            "Your Transactions",
-                                            style:
-                                                AppWidget.boldTextFieldStyle(),
-                                          ),
-                                          SizedBox(height: 20.0),
-                                          allTransaction(walletProvider),
-                                        ],
+                                    width: MediaQuery.of(context).size.width,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.only(
+                                        topLeft: Radius.circular(30),
+                                        topRight: Radius.circular(30),
                                       ),
                                     ),
+                                    child: Column(
+                                      children: [
+                                        SizedBox(height: 20),
+                                        Text(
+                                          "Your Transactions",
+                                          style:
+                                          AppWidget.boldTextFieldStyle(),
+                                        ),
+                                        SizedBox(height: 20.0),
+                                        allTransaction(walletProvider),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                        ],
-                      ),
-                    )))),
+                          ],
+                        ),
+                      )))),
             ),
           );
         },
@@ -341,83 +341,37 @@ class _WalletState extends State<Wallet> {
 
   Future<void> makePayment(String amount) async {
     if (_walletProvider.isProcessingPayment) return;
+    final value = int.tryParse(amount);
+    final userId = _walletProvider.userId;
+    if (value == null || value <= 0 || userId == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid amount')));
+      return;
+    }
     _walletProvider.setProcessingPayment(true);
     try {
-      paymentIntent = await createPaymentIntent(amount, "USD");
-      await Stripe.instance
-          .initPaymentSheet(
-            paymentSheetParameters: SetupPaymentSheetParameters(
-              paymentIntentClientSecret: paymentIntent?['client_secret'],
-              style: ThemeMode.dark,
-              merchantDisplayName: "Adnan",
-            ),
-          )
-          .then((value) {});
-
-      await displayPaymentSheet(amount);
-    } catch (e, s) {
-      print("Exception:$e$s");
-    } finally {
-      _walletProvider.setProcessingPayment(false);
-    }
-  }
-
-  Future<void> displayPaymentSheet(String amount) async {
-    try {
-      await Stripe.instance
-          .presentPaymentSheet()
-          .then((value) async {
-            int updatedWallet =
-                int.parse(_walletProvider.wallet!) + int.parse(amount);
-            await DataBaseMethods().updateUserWallet(
-              updatedWallet.toString(),
-              _walletProvider.userId!,
-            );
-            await _walletProvider.loadWallet();
-            DateTime now = DateTime.now();
-            String formattedDate = DateFormat("dd-MMM-yyyy").format(now);
-            Map<String, dynamic> userTransactionMap = {
-              "Amount": amount,
-              "Date": formattedDate,
-              "Timestamp": FieldValue.serverTimestamp(),
-              "Type": "Added",
-            };
-
-            await DataBaseMethods.addUserTransaction(
-              userTransactionMap,
-              _walletProvider.userId!,
-            );
-
-            showDialog(
-              context: context,
-              builder: (_) => AlertDialog(
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.green),
-                        Text("Payment Successfully"),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-
-            paymentIntent = null;
-          })
-          .onError((error, stackTrace) {
-            print("Error is----> $error $stackTrace");
-          });
+      paymentIntent = await createPaymentIntent(amount, 'USD');
+      final intent = paymentIntent;
+      final paymentId = intent?['id'];
+      final clientSecret = intent?['client_secret'];
+      if (paymentId is! String || clientSecret is! String) throw StateError('Unable to create payment');
+      await Stripe.instance.initPaymentSheet(paymentSheetParameters: SetupPaymentSheetParameters(
+        paymentIntentClientSecret: clientSecret,
+        style: ThemeMode.dark,
+        merchantDisplayName: 'Adnan',
+      ));
+      await Stripe.instance.presentPaymentSheet();
+      await DataBaseMethods().creditWallet(userId, paymentId, value, DateFormat('dd-MMM-yyyy').format(DateTime.now()));
+      if (!mounted) return;
+      showDialog(context: context, builder: (_) => const AlertDialog(content: Row(children: [Icon(Icons.check_circle, color: Colors.green), Text('Payment Successfully')])));
     } on StripeException catch (e) {
-      print("Error is----> $e");
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(content: Text("Cancelled")),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.error.localizedMessage ?? 'Payment cancelled or failed')));
     } catch (e) {
-      print("$e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment or wallet update failed: $e')));
+    } finally {
+      paymentIntent = null;
+      _walletProvider.setProcessingPayment(false);
     }
   }
 
@@ -514,7 +468,7 @@ class _WalletState extends State<Wallet> {
                 onTap: () async {
                   final amount = amountcontroller.text.trim();
 
-                  if (amount.isEmpty) {
+                  if ((int.tryParse(amount) ?? 0) <= 0) {
                     showDialog(
                       context: context,
                       builder: (BuildContext context) {
@@ -526,7 +480,7 @@ class _WalletState extends State<Wallet> {
                               color: Colors.red,
                             ),
                           ),
-                          content: Text("Please enter the amount."),
+                          content: Text("Please enter a valid positive amount."),
                           actions: [
                             TextButton(
                               child: Text("OK"),

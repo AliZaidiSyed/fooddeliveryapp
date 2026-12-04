@@ -1,14 +1,15 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
+import 'package:fooddeliveryapp/features/auth/data/services/auth.dart';
 import 'package:fooddeliveryapp/core/theme/hot_flavour_theme.dart';
 import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/material.dart";
 import 'package:provider/provider.dart';
 import 'package:fooddeliveryapp/providers/auth_form_provider.dart';
-import "package:fooddeliveryapp/features/navigation/screens/bottomnav.dart";
+import "package:fooddeliveryapp/features/auth/screens/authwrapper.dart";
 import "package:fooddeliveryapp/features/auth/screens/login.dart";
 import "package:fooddeliveryapp/core/services/database.dart";
 import "package:fooddeliveryapp/core/services/shared_pref.dart";
 import "package:fooddeliveryapp/core/theme/widget_support.dart";
-import "package:random_string/random_string.dart";
 
 class Signup extends StatefulWidget {
   const Signup({super.key});
@@ -31,94 +32,47 @@ class _SignupState extends State<Signup> {
     super.dispose();
   }
 
-  registration() async {
-    if (password != null &&
-        nameController.text != "" &&
-        emailController.text != "") {
-      try {
-        UserCredential userCredential = await FirebaseAuth.instance
-            .createUserWithEmailAndPassword(
-              email: emailController.text.trim(),
-              password: password,
-            );
-        String Id = randomAlphaNumeric(10);
+  bool _isRegistering = false;
 
-        Map<String, dynamic> userInfoMap = {
-          "Name": nameController.text,
-          "Email": emailController.text,
-          "Id": Id,
-          "Wallet": "0",
-        };
-        await SharedpreferenceHelper.saveUserEmail(email);
-        await SharedpreferenceHelper.saveUserName(nameController.text);
-        await SharedpreferenceHelper.saveUserId(Id);
-        await DataBaseMethods().addUserDetails(userInfoMap, Id);
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.green,
-            content: Text(
-              "Registered Successfully",
-              style: TextStyle(fontSize: 10.0, fontWeight: FontWeight.bold),
-            ),
-          ),
-        );
-
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => BottomNav()),
-        );
-      } on FirebaseAuthException catch (e) {
-        if (e.code == "weak-password") {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: HotFlavourColors.orange,
-              content: Text(
-                "Password Provided is too weak",
-                style: TextStyle(fontSize: 10.0),
-              ),
-            ),
-          );
-        } else if (e.code == "email-already-in-use") {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: HotFlavourColors.orange,
-              content: Text(
-                "Email Already Exists",
-                style: TextStyle(fontSize: 10.0),
-              ),
-            ),
-          );
-        } else if (e.code == "invalid-email") {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: HotFlavourColors.orange,
-              content: Text("Invalid Email Address"),
-            ),
-          );
-        } else if (e.code == "network-request-failed") {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: HotFlavourColors.orange,
-              content: Text("Check your Internet Connection"),
-            ),
-          );
-        } else if (e.code == "too-many-requests") {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: HotFlavourColors.orange,
-              content: Text("Too many attempts, try again later"),
-            ),
-          );
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: Colors.red,
-              content: Text("Something went wrong: ${e.message}"),
-            ),
-          );
+  Future<void> registration() async {
+    if (_isRegistering) return;
+    _isRegistering = true;
+    AuthMethod.interactiveAuth = true;
+    User? createdUser;
+    bool profileCreated = false;
+    try {
+      final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: emailController.text.trim(),
+        password: passwordController.text,
+      );
+      createdUser = credential.user!;
+      final id = createdUser.uid;
+      final userInfoMap = <String, dynamic>{
+        'Name': nameController.text.trim(),
+        'Email': createdUser.email ?? emailController.text.trim(),
+        'Id': id,
+        'Wallet': '0',
+      };
+      await DataBaseMethods().addUserDetails(userInfoMap, id);
+      profileCreated = true;
+      await SharedpreferenceHelper.saveSession(createdUser.uid, id, userInfoMap);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('Registered Successfully')));
+      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const Authwrapper(sessionReady: true)), (route) => false);
+    } catch (e) {
+      if (createdUser != null && FirebaseAuth.instance.currentUser?.uid == createdUser.uid) {
+        if (!profileCreated) {
+          try { await createdUser.delete(); } catch (_) {}
         }
+        await FirebaseAuth.instance.signOut();
+        await SharedpreferenceHelper.clearSession();
       }
+      if (!mounted) return;
+      final message = e is FirebaseException ? e.message ?? e.code : e.toString();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text(message)));
+    } finally {
+      _isRegistering = false;
+      AuthMethod.interactiveAuth = false;
     }
   }
 
